@@ -1,0 +1,123 @@
+---
+layout: default
+title: Supplier Quality Dashboard
+description: Power BI dashboard centralizing supplier file delivery monitoring, data validation tracking, ticket management, and RAG status reporting across multiple data suppliers.
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page.title }}</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+    <header>
+        <h1>{{ page.title }}</h1>
+    </header>
+
+    <section>
+        <h2>Project Overview</h2>
+
+        <p>The Supplier Quality Dashboard was built to give the Data Governance analyst a single, centralized hub for monitoring the status of files received from multiple external data suppliers. Prior to this dashboard, analysts had to check multiple disconnected systems to understand whether expected files had arrived, whether they contained data quality issues, and whether any open supplier tickets remained unresolved. This dashboard consolidates all of that information into one place, organized across six focused tabs.</p>
+
+        <p>The dashboard connects directly to a Snowflake data warehouse and is refreshed on a regular cadence, ensuring analysts are always working with current information. Because each supplier has unique delivery schedules, file naming conventions, and frequency patterns, building this dashboard required writing custom DAX measures for each supplier rather than relying on a single generalized approach.</p>
+    </section>
+
+    <section>
+        <h2>Dashboard Structure</h2>
+
+        <h3>Tab 1: Dashboard</h3>
+
+        <p>This tab provides a high level snapshot of the most recent supplier file status. On the left, a vertical list displays all suppliers. Hovering over a supplier name reveals a tooltip showing delivery frequency, file format, expected delivery day, and the number of reports expected per period. This metadata is sourced from a SharePoint Excel workbook maintained by the team.</p>
+
+        <p>The "Most Recent Supplier File Status" table shows each supplier alongside three key data points: how many files were received for the most recent expected delivery date, how many are currently missing, and when the next file delivery is expected. Missing file counts are tracked per frequency independently — meaning a missing weekly file does not inflate the monthly count. Hovering over a missing file count reveals a tooltip listing the specific expected file names that have not yet been received.</p>
+
+        <p>To the right, a received files table shows all recently ingested files broken down by supplier, target table, and load date, with slicers for filtering. Below it, a unified missing files table aggregates all currently outstanding expected files across all suppliers into a single view, built using a DAX UNION measure that evaluates the latest expected delivery window for each supplier independently.</p>
+
+        <p>Building the received and missing file counts required custom DAX measures for each supplier due to significant differences in delivery frequency, file naming conventions, and how each supplier's expected file schedule is structured. For example, one supplier delivers at three separate frequencies — weekly, monthly, and quarterly — requiring a combined measure that evaluates each frequency window independently before summing the counts.</p>
+
+        <h3>Tab 2: Ticket Status</h3>
+
+        <p>This tab gives leadership a one stop view of all supplier related data issues. It contains three tables. The first shows all currently open tickets raised with suppliers, including the affected file, supplier name, ticket reference, and whether the issue is a missing delivery or an unexpected delivery. The ticket field is filtered to exclude anything marked "Completed" so only active issues are surfaced.</p>
+
+        <p>The second table shows issues that have been identified but not yet assigned a formal ticket, providing early visibility into emerging problems before they escalate. The third table shows each open ticket alongside a count of how many files are affected by it, calculated by counting how many times a given ticket link appears in the notes field across all affected file records.</p>
+
+        <h3>Tab 3: Invalids Table</h3>
+
+        <p>This tab displays all received files along with the count of invalid records in each file. The table includes the supplier name, file name, total record count, and invalid record count for every ingested file. Four slicers (Supplier, Table Name, File Load Date, and Number of Invalids) allow analysts to quickly drill into problem areas. This tab is essential for monitoring data quality trends and identifying files or suppliers that consistently produce invalid records.</p>
+
+        <h3>Tab 4: Batch Numbers Table</h3>
+
+        <p>This tab provides a complete audit trail summary of every file that has been ingested and assigned a batch number. Fields include the supplier, batch number, file load date, file name, ingestion table, record count, and the timestamp for when the batch number was assigned. It serves as a lookup and verification tool, allowing analysts to confirm exactly when a specific file was processed and how many records it contained.</p>
+
+        <h3>Tab 5: RAG Status Graphs</h3>
+
+        <p>This tab visualizes the Red, Amber, and Green (RAG) delivery performance of each supplier using four charts. The first chart shows the top five countries with the highest number of RAG flagged files. The second is a line chart tracking each supplier's weekly file delivery completion percentage over time, allowing the team to spot delivery degradation trends early.</p>
+
+        <p>The third chart shows the total count of Red and Amber flagged files by supplier. The fourth highlights the top five individual files that most frequently receive Red or Amber status, identifying recurring problem files for targeted follow up.</p>
+
+        <h3>Tab 6: RAG Status by File</h3>
+
+        <p>This tab tracks changes in record counts between consecutively received files from each supplier. When the count difference between the current and previous file exceeds defined thresholds, the file is assigned a RAG status: Red for a significant discrepancy requiring investigation, Amber for a noticeable but not necessarily problematic difference, and Green for changes within an acceptable range.</p>
+
+        <p>The table displays the supplier, file name, target table, country, the field experiencing the change, current and previous period counts, percentage difference, absolute difference, and the assigned RAG status. Four slicers at the top allow filtering by Supplier, Country, RAG Status, and File Date.</p>
+    </section>
+
+    <section>
+        <h2>Key Insights and Impact</h2>
+
+        <ul>
+            <li><strong>Eliminated Manual Monitoring:</strong> Before this dashboard existed, analysts manually checked multiple systems each week to verify file delivery. The Dashboard tab reduced this to a single glance, freeing up analyst time for higher value work.</li>
+
+            <li><strong>Proactive Issue Detection:</strong> The Ticket Status tab surfaces unresolved issues and gaps not yet assigned a ticket, allowing the team to address supplier problems before they impact downstream data consumers.</li>
+
+            <li><strong>Supplier Specific Logic at Scale:</strong> Each of the seven tracked suppliers has a unique delivery pattern and file structure. The dashboard required building and maintaining custom DAX measures for each, ensuring accuracy without forcing all suppliers into a one size fits all framework.</li>
+
+            <li><strong>Automated RAG Flagging:</strong> The RAG status tabs automate the identification of files with unusual record count changes, replacing a previously manual review process and ensuring no anomaly goes unnoticed.</li>
+
+            <li><strong>Leadership Ready Reporting:</strong> The Ticket Status tab was specifically designed for leadership review, consolidating supplier accountability data into a format suitable for status meetings and vendor management conversations.</li>
+        </ul>
+    </section>
+
+    <section id="skills-demonstrated">
+        <h2>Skills Demonstrated</h2>
+
+        <ul>
+            <li>Power BI Report Development (multi tab dashboard design, custom tooltips, cross filtering, slicers)</li>
+            <li>DAX (complex custom measures per supplier, UNION, FILTER, CALCULATE, COUNTROWS, ADDCOLUMNS, VAR/RETURN pattern, COALESCE, MAXX)</li>
+            <li>Snowflake SQL (connecting Power BI directly to Snowflake via native connector)</li>
+            <li>Data Quality Monitoring and KPI Dashboard Design</li>
+            <li>Supplier Relationship Management and Accountability Tracking</li>
+            <li>RAG Status Framework Design and Implementation</li>
+            <li>Operational Process Improvement (replacing manual monitoring with automated reporting)</li>
+            <li>Data Modeling (managing relationships between multiple Snowflake views and SharePoint Excel sources)</li>
+            <li>Stakeholder Communication and Executive Level Reporting</li>
+            <li>Technical Documentation</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Download Files</h2>
+
+        <p>Click the link below to download the Power BI file (.pbix) for the Supplier Quality Dashboard and the SQL files used to create the data pulls.</p>
+
+        <ul>
+            <li><a href="{{ site.baseurl }}\supplier_quality_dashboard\pbix\Supplier Quality Data Dashboard.pbix" download>Download Supplier Quality Dashboard (.pbix)</a></li>
+            <li><a href="{{ site.baseurl }}\supplier_quality_dashboard\sql\Combined_File_Date_Loaded.sql" download>Download SQL Script 1 (.sql)</a></li>
+            <li><a href="{{ site.baseurl }}\supplier_quality_dashboard\sql\Next_Expected_File_Dates.sql" download>Download SQL Script 2 (.sql)</a></li>
+            <li><a href="{{ site.baseurl }}\supplier_quality_dashboard\sql\PP_File_Date_Loaded.sql" download>Download SQL Script 3 (.sql)</a></li>
+            <li><a href="{{ site.baseurl }}\supplier_quality_dashboard\sql\Suppliers_Total_Invalid.sql" download>Download SQL Script 4 (.sql)</a></li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Confidentiality Notice</h2>
+
+        <p>For confidentiality purposes, all financial information specific to the company's operations has been removed. Financial data in certain tabs was omitted, and values in other tabs were copy-pasted to eliminate sensitive financial details.</p>
+    </section>
+
+</body>
+</html>

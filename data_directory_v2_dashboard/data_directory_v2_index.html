@@ -1,0 +1,130 @@
+---
+layout: default
+title: Data Directory V2
+description: Power BI dashboard providing a global view of business data coverage including interactive world maps and detailed country level metrics for company, hierarchy, and officer data.
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page.title }}</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+    <header>
+        <h1>{{ page.title }}</h1>
+    </header>
+
+    <section>
+        <h2>Project Overview</h2>
+        <p>The Data Directory V2 dashboard provides an executive facing global view of business data coverage across 195+ countries. It helps users quickly understand where strong data coverage exists, where it is limited, and what types of data are available for each country. The dashboard is customer facing and is used by the company's clients and internal stakeholders to assess the depth and breadth of the company's global business data before making decisions about which markets to target or expand into.</p>
+
+        <p>The dashboard integrates data from multiple Snowflake views — which serve as controlled aliases pointing to the latest rebase of the company's master prospecting tables — alongside ISO country code lookup tables and continent mapping tables. This alias pattern is a key architectural decision that allows the Power BI report to always reflect the most current rebase without requiring any changes to the dashboard itself.</p>
+    </section>
+
+    <section>
+        <h2>Dashboard Structure</h2>
+
+        <h3>Tab 1: Data Coverage Map</h3>
+        <p>An interactive world map where every country is color coded to indicate the depth and breadth of available business data. Blue indicates robust coverage, green indicates some coverage, and grey indicates low coverage. Hovering over any country displays a tooltip with key metrics including total company records, active companies, branch records, officer counts, and hierarchy coverage — providing instant insight without requiring navigation to another tab.</p>
+
+        <h3>Tab 2: Business Verification Map</h3>
+        <p>An interactive world map using the same color coding scheme to show specifically where the company provides Business Verification data. Users can hover over countries for quick summary metrics. This view helps sales and product teams quickly communicate to clients which countries have verification capabilities.</p>
+
+        <h3>Tab 3: Business Health Map</h3>
+        <p>An interactive world map showing where Business Health data (such as credit risk scores and financial health indicators) is available. The same color coding and hover tooltip pattern applies. This tab supports client conversations around risk assessment and credit intelligence capabilities by country.</p>
+
+        <h3>Tab 4: Country Level Data</h3>
+        <p>This tab is the most data dense in the dashboard and provides a full breakdown of coverage metrics for every country. A filter allows users to select specific countries, continents, or regions. The metrics displayed for each country include:</p>
+
+        <ul>
+            <li><strong>Business Entities</strong> — Total company records in the master table (with overrides applied for countries where an external API provides more accurate counts than the internal table).</li>
+
+            <li><strong>Active and Inactive Entities</strong> — Company status counts derived from the master table, with overrides for select countries.</li>
+
+            <li><strong>Active and Inactive Companies</strong> — More refined activity counts calculated using two distinct methodologies: an firmographics based method that uses firmographic, marketability, and risk fields to identify active businesses, and a supplier based method for countries where Equifax data is not available. These are calculated via a multi CTE SQL view that unions the two approaches and then applies country specific CASE statement overrides for large markets where the standard logic does not apply.</li>
+
+            <li><strong>Registered and Unregistered Company Records</strong> — Registered companies are identified by the presence of a National ID. Three countries (France, Belgium, Netherlands) are overridden to show 100% registered since all businesses in those countries are required to register. For unregistered counts, three different estimation approaches are used depending on which suppliers cover a country.</li>
+
+            <li><strong>Companies with Address Information</strong> — Count of unique companies where at least one address field (primary or registered) is populated.</li>
+
+            <li><strong>Companies with Officers</strong> — Count of distinct companies that have at least one officer record with a populated name in the officers table.</li>
+
+            <li><strong>Officer Count</strong> — Total officer records across all companies for each country.</li>
+
+            <li><strong>Branch Records</strong> — Count of subsidiary records identified through hierarchy parent child relationships and company name matching logic. France and Brazil have manual overrides due to their national ID structures enabling a more precise calculation method.</li>
+
+            <li><strong>Ultimate Parents</strong> — Count of companies identified as ultimate parent entities in the hierarchy.</li>
+
+            <li><strong>Risk Score Coverage</strong> — Count of companies with a populated global credit risk score.</li>
+        </ul>
+
+        <p>For selected countries, an estimated coverage percentage of registered companies is also provided, giving users a sense of how complete the data is relative to the known universe of registered businesses in that market.</p>
+
+        <h3>Tab 5: State/Province Level Data</h3>
+        <p>This tab mirrors the Country Level Data tab but focuses exclusively on U.S. states and Canadian provinces. All metrics and calculation logic are identical to the country level tab. A filter allows toggling between U.S.only and Canada only views. One notable difference: because one major data supplier does not provide Canadian records, Active and Inactive Company counts for Canada fall back to the Entity counts from the master table rather than the more refined company level methodology.</p>
+    </section>
+
+    <section>
+        <h2>Technical Highlights</h2>
+
+        <p>The underlying SQL view powering the Country Level Data tab is one of the most complex pieces of work in this dashboard. It is a single view built from nine separate CTEs (Common Table Expressions) that each handle a different metric like master record aggregation, officer aggregation, hierarchy aggregation, branch aggregation, registered and unregistered counts, and two separate active/inactive company derivations (firmographics based and supplier based). These CTEs are then joined together and wrapped in an extensive CASE statement block that applies country specific overrides for roughly a dozen fields across dozens of countries. This approach was necessary because several large markets are covered via external API integrations where the internal record count does not accurately reflect the supplier's true data volume.</p>
+
+        <p>The Power BI report itself uses the alias view pattern pointing to controlled alias views rather than the raw underlying tables so that when the company runs its regular data rebase process, the dashboard automatically reflects the updated data without any manual intervention in Power BI.</p>
+    </section>
+
+    <section>
+        <h2>Key Insights and Impact</h2>
+
+        <ul>
+            <li><strong>Customer Facing Transparency:</strong> The Data Directory is used directly in client conversations, giving prospects and customers a clear, visual understanding of data coverage before committing to a purchase or integration.</li>
+
+            <li><strong>Flexible Override Architecture:</strong> The CASE statement override framework in the SQL view allows the data team to apply country specific corrections without restructuring the underlying data, making the dashboard maintainable as coverage expands.</li>
+
+            <li><strong>Dual Methodology for Active Companies:</strong> Using both Equifax firmographic signals and Creditsafe company status flags to estimate active companies — depending on which suppliers cover each country — ensures the most accurate possible active company estimates globally rather than defaulting to a single blunt approach.</li>
+
+            <li><strong>Alias View Pattern:</strong> Routing Power BI through alias views decouples the dashboard from the rebase cycle, eliminating a maintenance burden that would otherwise require manual dataset updates after every data refresh.</li>
+
+            <li><strong>Scalable to New Countries and Suppliers:</strong> The dashboard's architecture is designed so that adding a new country or supplier requires only targeted updates to the SQL view and any necessary override logic, with no structural changes to the Power BI report itself.</li>
+        </ul>
+    </section>
+
+    <section id="skills-demonstrated">
+        <h2>Skills Demonstrated</h2>
+
+        <ul>
+            <li>Power BI Report Development (interactive maps, tooltips, cross filtering, slicer design)</li>
+            <li>Snowflake SQL (complex multi CTE views, CASE statement overrides, LEFT JOINs across multiple aggregation tables, UNION logic)</li>
+            <li>Data Modeling (alias view pattern, ISO country code lookups, continent mapping tables)</li>
+            <li>Geographic Data Visualization (world maps with color coded coverage tiers)</li>
+            <li>Business Intelligence and Executive Dashboard Design</li>
+            <li>Data Quality and Coverage Analysis</li>
+            <li>Handling Complex Business Logic at Scale (dual methodology for active company calculation, country specific override framework)</li>
+            <li>Cross Functional Collaboration (Sales, Product, and Data teams)</li>
+            <li>Technical Documentation</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Download Files</h2>
+
+        <p>Click the links below to download the Power BI file (.pbix) for the Data Directory V2 dashboard and the SQL used to pull the data.</p>
+
+        <ul>
+            <li><a href="{{ site.baseurl }}\data_directory_v2_dashboard\pbix\Data Directory V2.pbix" download>Download Data Directory V2</a></li>
+            <li><a href="{{ site.baseurl }}\data_directory_v2_dashboard\sql\Data_Directory_State_View_SQL.sql" download>Download SQL Script 1</a></li>
+            <li><a href="{{ site.baseurl }}\data_directory_v2_dashboard\sql\Data_Directory_View_SQL.sql" download>Download SQL Script 2</a></li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Confidentiality Notice</h2>
+
+        <p>For confidentiality purposes, all financial information specific to the company's operations has been removed. Financial data in certain tabs was omitted, and values in other tabs were copy-pasted to eliminate sensitive financial details.</p>
+    </section>
+
+</body>
+</html>
